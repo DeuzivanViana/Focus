@@ -12,6 +12,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.getValue
 import com.focus.core.model.AccentColor
+import com.focus.core.model.AppTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -109,20 +110,17 @@ private fun colorScheme(n: FocusPalette, p: AccentPalette): ColorScheme {
 /**
  * App theme. [dark] defaults to the system setting; Settings can force one through
  * AppCompat's night mode, which also drives [isSystemInDarkTheme]. Accent changes
- * cross-fade instead of jumping.
+ * cross-fade instead of jumping. [theme] tints the neutral palette (see ThemePalettes.kt).
  */
 @Composable
 fun FocusTheme(
     accent: AccentColor = AccentColor.Default,
     dark: Boolean = isSystemInDarkTheme(),
     oled: Boolean = false,
+    theme: AppTheme = AppTheme.CLASSIC,
     content: @Composable () -> Unit,
 ) {
-    val neutral = when {
-        !dark -> LightPalette
-        oled -> OledPalette
-        else -> DarkPalette
-    }
+    val neutral = paletteFor(theme, dark, oled)
     val accentColor by animateColorAsState(Color(accent.argb(dark)), tween(400), label = "accent")
     val palette = remember(accentColor, neutral) { AccentPalette(accentColor, neutral.surface) }
     val typography = remember(neutral) { typography(neutral) }

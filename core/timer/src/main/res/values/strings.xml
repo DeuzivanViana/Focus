@@ -4,6 +4,8 @@
     <string name="timer_channel_desc">Shows the time left in the current phase.</string>
     <string name="alert_channel_name">Phase finished</string>
     <string name="alert_channel_desc">Alerts you when a focus or break ends.</string>
+    <string name="discreet_channel_name">Phase finished (discreet)</string>
+    <string name="discreet_channel_desc">Silent alert with a short vibration when a focus or break ends.</string>
     <string name="phase_focus">Focus</string>
     <string name="phase_short_break">Short break</string>
     <string name="phase_long_break">Long break</string>

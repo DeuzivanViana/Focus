@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 // A theme change recreates the activity through AppCompat (no-op when already applied).
                 LaunchedEffect(current.themeMode) { applyThemeMode(current.themeMode) }
-                FocusTheme(accent = current.accent, oled = current.themeMode == ThemeMode.OLED) {
+                FocusTheme(accent = current.accent, oled = current.themeMode == ThemeMode.OLED, theme = current.appTheme) {
                     FocusApp(onStartRequested = ::requestNotificationPermissionIfNeeded)
                 }
             }

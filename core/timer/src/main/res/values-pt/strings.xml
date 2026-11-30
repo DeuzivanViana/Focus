@@ -4,6 +4,8 @@
     <string name="timer_channel_desc">Mostra o tempo restante do ciclo atual.</string>
     <string name="alert_channel_name">Fim de ciclo</string>
     <string name="alert_channel_desc">Avisa quando um foco ou pausa termina.</string>
+    <string name="discreet_channel_name">Fim de ciclo (discreto)</string>
+    <string name="discreet_channel_desc">Alerta silencioso com uma vibração curta quando um foco ou pausa termina.</string>
     <string name="phase_focus">Foco</string>
     <string name="phase_short_break">Pausa curta</string>
     <string name="phase_long_break">Pausa longa</string>

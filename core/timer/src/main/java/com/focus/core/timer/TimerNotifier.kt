@@ -9,10 +9,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.focus.core.model.FinishAlert
 import com.focus.core.model.TimerPhase
 import com.focus.core.model.TimerStatus
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -28,6 +30,12 @@ class TimerNotifier @Inject constructor(
     /** Current accent color (updated by the controller when the user changes it). */
     @Volatile var accentArgb: Int = DEFAULT_ACCENT
 
+    /** End-of-phase alert style (updated by the controller from the settings). */
+    @Volatile var finishAlert: FinishAlert = FinishAlert.STANDARD
+
+    /** With a discreet alert: briefly turn the screen on. */
+    @Volatile var wakeScreenOnFinish: Boolean = false
+
     fun createChannels() {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -41,6 +49,19 @@ class TimerNotifier @Inject constructor(
             NotificationChannel(CHANNEL_ALERT, context.getString(R.string.alert_channel_name), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = context.getString(R.string.alert_channel_desc)
                 enableVibration(true)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
+        )
+        // Discreet: no sound, no heads-up pop-up, one short vibration tap. Lock screen and
+        // status bar still show it, so the next session is one glance away.
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DISCREET, context.getString(R.string.discreet_channel_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.discreet_channel_desc)
+                setSound(null, null)
+                enableVibration(true)
+                vibrationPattern = DISCREET_VIBRATION
+                enableLights(false)
+                setShowBadge(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
@@ -96,21 +117,51 @@ class TimerNotifier @Inject constructor(
         } else {
             context.getString(R.string.done_break_title) to context.getString(R.string.done_break_text)
         }
-        val n = NotificationCompat.Builder(context, CHANNEL_ALERT)
+        val discreet = finishAlert == FinishAlert.DISCREET
+        val builder = NotificationCompat.Builder(context, if (discreet) CHANNEL_DISCREET else CHANNEL_ALERT)
             .setSmallIcon(R.drawable.ic_stat_focus)
             .setContentTitle(title)
             .setContentText(text)
             .setColor(accentArgb)
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openAppIntent())
-            .build()
+        if (discreet) {
+            builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        } else {
+            builder.setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
+        }
         try {
-            manager.notify(ID_ALERT, n)
+            manager.notify(ID_ALERT, builder.build())
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification permission revoked", e)
+            return
+        }
+        if (discreet && wakeScreenOnFinish) wakeScreenBriefly()
+    }
+
+    /**
+     * Lights the screen for a few seconds so the notification shows on the lock screen.
+     * Uses a timed screen wake lock (WAKE_LOCK is already held for the timer): no full-screen
+     * intent, no extra permission, and it releases itself. Does nothing if the screen is on.
+     */
+    @Suppress("DEPRECATION") // SCREEN_DIM_WAKE_LOCK + ACQUIRE_CAUSES_WAKEUP is still the only way without an activity.
+    private fun wakeScreenBriefly() {
+        val pm = context.getSystemService(PowerManager::class.java) ?: return
+        if (pm.isInteractive) return
+        try {
+            pm.newWakeLock(
+                PowerManager.SCREEN_DIM_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+                "Focus:finishAlert",
+            ).apply {
+                setReferenceCounted(false)
+                acquire(SCREEN_WAKE_MS)
+            }
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Could not turn the screen on", e)
         }
     }
 
@@ -148,6 +199,10 @@ class TimerNotifier @Inject constructor(
         const val CHANNEL_ALERT = "timer_alerts"
         const val ID_ONGOING = 1001
         const val ID_ALERT = 1002
+        const val CHANNEL_DISCREET = "timer_alerts_discreet"
+        private const val SCREEN_WAKE_MS = 5_000L
+        /** One short tap: wait 0 ms, vibrate 60 ms. */
+        private val DISCREET_VIBRATION = longArrayOf(0, 60)
         private const val DEFAULT_ACCENT = 0xFF4C8DFF.toInt()
         private const val TAG = "TimerNotifier"
     }

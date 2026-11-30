@@ -57,6 +57,8 @@ import com.focus.feature.focus.FocusScreen
 import com.focus.feature.focus.FocusUiState
 import com.focus.feature.settings.SettingsScreen
 import com.focus.feature.stats.StatsScreen
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -135,9 +137,15 @@ class ScreenRenderTest {
         (field.get(global) as List<android.view.View>).filter { it !== main && it.isShown && it.width > 0 }
     }.getOrDefault(emptyList())
 
-    private fun show(accent: AccentColor = AccentColor.BLUE, dark: Boolean = true, oled: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun show(
+        accent: AccentColor = AccentColor.BLUE,
+        dark: Boolean = true,
+        oled: Boolean = false,
+        theme: com.focus.core.model.AppTheme = com.focus.core.model.AppTheme.CLASSIC,
+        content: @androidx.compose.runtime.Composable () -> Unit,
+    ) {
         compose.setContent {
-            FocusTheme(accent = accent, dark = dark, oled = oled) { Box(Modifier.fillMaxSize().background(FocusColors.Background)) { content() } }
+            FocusTheme(accent = accent, dark = dark, oled = oled, theme = theme) { Box(Modifier.fillMaxSize().background(FocusColors.Background)) { content() } }
         }
     }
 
@@ -754,6 +762,59 @@ class ScreenRenderTest {
 
     @Test fun focusSoundChip() = focusWithSound(true, "focus_sound")
     @Test fun focusSoundChipLight() = focusWithSound(false, "light_focus_sound")
+
+    // ---- Color themes (1.1.0) ----
+
+    /** One test per theme: a single setContent, then the mode and screen are switched through state. */
+    private fun themeShots(theme: com.focus.core.model.AppTheme) {
+        val accent = theme.accent ?: AccentColor.BLUE
+        val settings = TimerSettings(appTheme = theme, accent = accent, finishAlert = com.focus.core.model.FinishAlert.DISCREET, finishAlertWakeScreen = true)
+        val name = theme.name.lowercase()
+        val modes = listOf("dark" to (true to false), "oled" to (true to true), "light" to (false to false))
+        var shot by androidx.compose.runtime.mutableStateOf(0 to "stats")
+        compose.setContent {
+            val (dark, oled) = modes[shot.first].second
+            FocusTheme(accent = accent, dark = dark, oled = oled, theme = theme) {
+                Box(Modifier.fillMaxSize().background(FocusColors.Background)) {
+                    when (shot.second) {
+                        "stats" -> StatsScreen(sampleStatsWithSubjects, game = sampleGame)
+                        "focus" -> FocusScreen(
+                            state = FocusUiState(
+                                timer = TimerState(phase = TimerPhase.FOCUS, status = TimerStatus.RUNNING, totalMillis = 25 * 60_000L, remainingMillis = 17 * 60_000L + 42_000, completedFocusInCycle = 2),
+                                stats = sampleStats,
+                            ),
+                            onToggle = {}, onStop = {}, onSkip = {},
+                        )
+                        else -> SettingsScreen(settings, 0, {}, {}, {}, {}, {})
+                    }
+                }
+            }
+        }
+        modes.forEachIndexed { i, (mode, _) ->
+            listOf("stats", "focus", "settings").forEach { screen ->
+                shot = i to screen
+                capture("${name}_${mode}_$screen", dir = "themes")
+            }
+        }
+    }
+
+    @Test fun themeOcean() = themeShots(com.focus.core.model.AppTheme.OCEAN)
+    @Test fun themeForest() = themeShots(com.focus.core.model.AppTheme.FOREST)
+    @Test fun themeLavender() = themeShots(com.focus.core.model.AppTheme.LAVENDER)
+    @Test fun themeMocha() = themeShots(com.focus.core.model.AppTheme.MOCHA)
+    @Test fun themeSakura() = themeShots(com.focus.core.model.AppTheme.SAKURA)
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w411dp-h2600dp-xxhdpi")
+    fun settingsAlertsAndThemes() {
+        show(accent = AccentColor.CYAN, theme = com.focus.core.model.AppTheme.OCEAN) {
+            SettingsScreen(
+                TimerSettings(appTheme = com.focus.core.model.AppTheme.OCEAN, accent = AccentColor.CYAN, finishAlert = com.focus.core.model.FinishAlert.DISCREET, finishAlertWakeScreen = true),
+                0, {}, {}, {}, {}, {},
+            )
+        }
+        capture("settings_full", dir = "themes")
+    }
 
     // ---- OLED theme ----
 

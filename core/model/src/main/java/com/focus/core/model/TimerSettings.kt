@@ -10,12 +10,18 @@ data class TimerSettings(
     val autoStartFocus: Boolean = false,
     val accent: AccentColor = AccentColor.Default,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Color theme: tints the neutral surfaces. Independent from light/dark ([themeMode]). */
+    val appTheme: AppTheme = AppTheme.CLASSIC,
     val timerStyle: TimerStyle = TimerStyle.RING,
     /** Planned rest days: a day off on one of these does not break the streak. */
     val restDays: Set<java.time.DayOfWeek> = emptySet(),
     val focusSound: FocusSound = FocusSound.NONE,
     /** Focus sound volume, 0..100. */
     val soundVolume: Int = 60,
+    /** How the end of a phase (and the "next session" notification) gets the user's attention. */
+    val finishAlert: FinishAlert = FinishAlert.STANDARD,
+    /** With [FinishAlert.DISCREET]: also turn the screen on for a few seconds. */
+    val finishAlertWakeScreen: Boolean = false,
 ) {
     fun minutesFor(phase: TimerPhase): Int = when (phase) {
         TimerPhase.FOCUS -> focusMinutes
@@ -91,5 +97,39 @@ enum class ThemeMode {
 
     companion object {
         fun fromName(name: String?): ThemeMode = entries.firstOrNull { it.name == name } ?: SYSTEM
+    }
+}
+
+/**
+ * Color theme. Each one tints the whole neutral palette (background, cards, outlines, text)
+ * with a single hue and has its own light, dark and OLED variants. [accent] is the accent that
+ * matches it best; it is applied when the theme is picked, and the user can still change it.
+ * Stored by name, so the order here is only the order shown in Settings.
+ */
+enum class AppTheme(val accent: AccentColor?) {
+    CLASSIC(null),
+    OCEAN(AccentColor.CYAN),
+    FOREST(AccentColor.GREEN),
+    LAVENDER(AccentColor.VIOLET),
+    MOCHA(AccentColor.AMBER),
+    SAKURA(AccentColor.ROSE);
+
+    companion object {
+        fun fromName(name: String?): AppTheme = entries.firstOrNull { it.name == name } ?: CLASSIC
+    }
+}
+
+/**
+ * Alert when a phase ends.
+ * - STANDARD: heads-up notification with the system sound and vibration (the original behavior).
+ * - DISCREET: silent notification that does not pop over the screen, plus one short, soft
+ *   vibration. Optionally the screen turns on so a glance is enough
+ *   ([TimerSettings.finishAlertWakeScreen]).
+ */
+enum class FinishAlert {
+    STANDARD, DISCREET;
+
+    companion object {
+        fun fromName(name: String?): FinishAlert = entries.firstOrNull { it.name == name } ?: STANDARD
     }
 }

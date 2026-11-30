@@ -33,8 +33,8 @@ android {
 
     defaultConfig {
         applicationId = "com.deuzivan.focus"
-        versionCode = 15
-        versionName = "1.0.1"
+        versionCode = 16
+        versionName = "1.1.0"
     }
 
     signingConfigs {
