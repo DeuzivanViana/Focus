@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +70,10 @@ import com.focus.core.designsystem.theme.FocusColors
 import com.focus.core.designsystem.util.formatDuration
 import com.focus.core.model.AccentColor
 import com.focus.core.model.ThemeMode
+import com.focus.core.model.AppTheme
+import com.focus.core.model.FinishAlert
+import com.focus.core.designsystem.theme.LocalFocusPalette
+import com.focus.core.designsystem.theme.paletteFor
 import com.focus.core.model.ReminderSettings
 import com.focus.core.designsystem.util.rememberNotificationPermissionRequest
 import com.focus.core.model.TimerSettings
@@ -180,7 +185,33 @@ fun SettingsScreen(
             Toggle(stringResource(R.string.settings_auto_focus), settings.autoStartFocus) { v -> onUpdate { it.copy(autoStartFocus = v) } }
         }
 
+        Section(stringResource(R.string.settings_section_alerts)) {
+            val discreet = settings.finishAlert == FinishAlert.DISCREET
+            Toggle(stringResource(R.string.settings_discreet_alert), discreet) { v ->
+                onUpdate { it.copy(finishAlert = if (v) FinishAlert.DISCREET else FinishAlert.STANDARD) }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.settings_discreet_alert_hint), style = MaterialTheme.typography.bodySmall, color = FocusColors.TextTertiary)
+            if (discreet) {
+                Divider()
+                Toggle(stringResource(R.string.settings_discreet_wake), settings.finishAlertWakeScreen) { v -> onUpdate { it.copy(finishAlertWakeScreen = v) } }
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.settings_discreet_wake_hint), style = MaterialTheme.typography.bodySmall, color = FocusColors.TextTertiary)
+            }
+        }
+
         Section(stringResource(R.string.settings_section_appearance)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.settings_app_theme), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(appThemeName(settings.appTheme)), style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(12.dp))
+            AppThemePicker(settings.appTheme, oled = settings.themeMode == ThemeMode.OLED) { t ->
+                onUpdate { it.copy(appTheme = t, accent = t.accent ?: it.accent) }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(R.string.settings_app_theme_hint), style = MaterialTheme.typography.bodySmall, color = FocusColors.TextTertiary)
+            Divider()
             Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(10.dp))
             SegmentedToggle(
@@ -294,7 +325,7 @@ fun SettingsScreen(
     }
 }
 
-private const val APP_VERSION = "1.0.1"
+private const val APP_VERSION = "1.1.0"
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
@@ -399,6 +430,68 @@ private fun accentName(a: AccentColor): Int = when (a) {
     AccentColor.AMBER -> R.string.accent_amber
     AccentColor.CORAL -> R.string.accent_coral
     AccentColor.ROSE -> R.string.accent_rose
+}
+
+/**
+ * One mini card per theme, drawn with that theme's own palette in the current mode: page,
+ * card and a dot of its matching accent, so each choice previews what the app will look like.
+ */
+@Composable
+private fun AppThemePicker(selected: AppTheme, oled: Boolean, onSelect: (AppTheme) -> Unit) {
+    val dark = LocalFocusPalette.current.isDark
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        AppTheme.entries.forEach { theme ->
+            val p = paletteFor(theme, dark, oled)
+            val accent = theme.accent?.toColor() ?: FocusColors.Accent
+            val isSelected = theme == selected
+            val bg by animateColorAsState(if (isSelected) FocusColors.AccentDim else Color.Transparent, tween(200), label = "themeBg")
+            val name = stringResource(appThemeName(theme))
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(bg)
+                    .clickable(onClickLabel = name) { onSelect(theme) }
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(p.background)
+                        .border(1.dp, if (isSelected) accent else p.outlineStrong, MaterialTheme.shapes.extraSmall)
+                        .padding(6.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(p.surfaceHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(accent))
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                    color = if (isSelected) FocusColors.TextPrimary else FocusColors.TextSecondary,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private fun appThemeName(t: AppTheme): Int = when (t) {
+    AppTheme.CLASSIC -> R.string.app_theme_classic
+    AppTheme.OCEAN -> R.string.app_theme_ocean
+    AppTheme.FOREST -> R.string.app_theme_forest
+    AppTheme.LAVENDER -> R.string.app_theme_lavender
+    AppTheme.MOCHA -> R.string.app_theme_mocha
+    AppTheme.SAKURA -> R.string.app_theme_sakura
 }
 
 /** Five small live previews of the timer faces; the selected one gets a tinted backdrop. */

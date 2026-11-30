@@ -109,7 +109,7 @@ class ProgressBackupTest {
         planOf(sourceGoals).saveBlock(RoutineBlock(title = "Verbs drill", subjectId = 1, days = setOf(java.time.DayOfWeek.MONDAY), startMinute = 1140, durationMinutes = 50))
         planOf(sourceGoals).saveReview(ReviewItem(title = "Irregular verbs", subjectId = 1, studiedOn = LocalDate.of(2026, 11, 20), stage = 1))
         sourceGoals.save(Goal(title = "100h English", subjectId = 1, targetMinutes = 6000, startDate = LocalDate.of(2026, 11, 1), deadline = LocalDate.of(2027, 3, 1)))
-        val source = backup(sourceSessions, FakeSettings(TimerSettings(focusMinutes = 50, accent = AccentColor.CORAL)), sourceSubjects, sourceGoals)
+        val source = backup(sourceSessions, FakeSettings(TimerSettings(focusMinutes = 50, accent = AccentColor.CORAL, appTheme = com.focus.core.model.AppTheme.FOREST, finishAlert = com.focus.core.model.FinishAlert.DISCREET, finishAlertWakeScreen = true)), sourceSubjects, sourceGoals)
         assertEquals(5, source.export(uri))
         assertTrue(!String(file.readBytes(), Charsets.ISO_8859_1).contains("1500")) // content is not readable
 
@@ -122,6 +122,9 @@ class ProgressBackupTest {
         assertEquals(5, targetSessions.items.size)
         assertEquals(50, targetSettings.state.value.focusMinutes)
         assertEquals(AccentColor.CORAL, targetSettings.state.value.accent)
+        assertEquals(com.focus.core.model.AppTheme.FOREST, targetSettings.state.value.appTheme)
+        assertEquals(com.focus.core.model.FinishAlert.DISCREET, targetSettings.state.value.finishAlert)
+        assertTrue(targetSettings.state.value.finishAlertWakeScreen)
         val subject = targetSubjects.subjects.single()
         assertEquals("English", subject.name)
         assertEquals(AccentColor.TEAL, subject.color)

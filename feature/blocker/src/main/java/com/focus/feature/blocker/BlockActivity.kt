@@ -73,7 +73,7 @@ class BlockActivity : AppCompatActivity() {
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
             val current = settings ?: return@setContent
-            FocusTheme(accent = current.accent, oled = current.themeMode == com.focus.core.model.ThemeMode.OLED) {
+            FocusTheme(accent = current.accent, oled = current.themeMode == com.focus.core.model.ThemeMode.OLED, theme = current.appTheme) {
                 BlockScreen(
                     appLabel = label,
                     remainingMillis = { (timer.state.value.endAtElapsed ?: 0L) - SystemClock.elapsedRealtime() },

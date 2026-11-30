@@ -11,6 +11,8 @@ import com.focus.core.model.StudyTask
 import com.focus.core.model.Subject
 import com.focus.core.model.AccentColor
 import com.focus.core.model.ThemeMode
+import com.focus.core.model.AppTheme
+import com.focus.core.model.FinishAlert
 import com.focus.core.model.TimerStyle
 import com.focus.core.model.FocusSound
 import com.focus.core.model.TimerSettings
@@ -92,7 +94,10 @@ class ProgressBackup @Inject constructor(
                     .put("timerStyle", s.timerStyle.name)
                     .put("restDays", TimerSettings.restDaysToMask(s.restDays))
                     .put("focusSound", s.focusSound.name)
-                    .put("soundVolume", s.soundVolume),
+                    .put("soundVolume", s.soundVolume)
+                    .put("appTheme", s.appTheme.name)
+                    .put("finishAlert", s.finishAlert.name)
+                    .put("finishWake", s.finishAlertWakeScreen),
             )
             .put(
                 "sessions",
@@ -244,6 +249,9 @@ class ProgressBackup @Inject constructor(
                     restDays = TimerSettings.maskToRestDays(st.optInt("restDays", TimerSettings.restDaysToMask(cur.restDays)) and 0x7F),
                     focusSound = FocusSound.fromName(st.optString("focusSound", cur.focusSound.name)),
                     soundVolume = st.optInt("soundVolume", cur.soundVolume),
+                    appTheme = AppTheme.fromName(st.optString("appTheme", cur.appTheme.name)),
+                    finishAlert = FinishAlert.fromName(st.optString("finishAlert", cur.finishAlert.name)),
+                    finishAlertWakeScreen = st.optBoolean("finishWake", cur.finishAlertWakeScreen),
                 ) // update() applies sanitized(): out-of-range values never get in.
             }
         }

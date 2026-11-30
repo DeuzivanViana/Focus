@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.focus.core.model.AccentColor
 import com.focus.core.model.ThemeMode
+import com.focus.core.model.AppTheme
+import com.focus.core.model.FinishAlert
 import com.focus.core.model.TimerStyle
 import com.focus.core.model.FocusSound
 import com.focus.core.model.TimerSettings
@@ -55,6 +57,9 @@ internal class DataStoreSettingsRepository @Inject constructor(
             prefs[Keys.REST_DAYS] = TimerSettings.restDaysToMask(next.restDays)
             prefs[Keys.SOUND] = next.focusSound.name
             prefs[Keys.SOUND_VOLUME] = next.soundVolume
+            prefs[Keys.APP_THEME] = next.appTheme.name
+            prefs[Keys.FINISH_ALERT] = next.finishAlert.name
+            prefs[Keys.FINISH_WAKE] = next.finishAlertWakeScreen
         }
     }
 
@@ -74,6 +79,9 @@ internal class DataStoreSettingsRepository @Inject constructor(
             restDays = TimerSettings.maskToRestDays(this[Keys.REST_DAYS] ?: 0),
             focusSound = FocusSound.fromName(this[Keys.SOUND]),
             soundVolume = this[Keys.SOUND_VOLUME] ?: 60,
+            appTheme = AppTheme.fromName(this[Keys.APP_THEME]),
+            finishAlert = FinishAlert.fromName(this[Keys.FINISH_ALERT]),
+            finishAlertWakeScreen = this[Keys.FINISH_WAKE] ?: d.finishAlertWakeScreen,
         ).sanitized()
     }
 
@@ -91,5 +99,8 @@ internal class DataStoreSettingsRepository @Inject constructor(
         val REST_DAYS = intPreferencesKey("rest_days")
         val SOUND = stringPreferencesKey("focus_sound")
         val SOUND_VOLUME = intPreferencesKey("sound_volume")
+        val APP_THEME = stringPreferencesKey("app_theme")
+        val FINISH_ALERT = stringPreferencesKey("finish_alert")
+        val FINISH_WAKE = booleanPreferencesKey("finish_alert_wake_screen")
     }
 }

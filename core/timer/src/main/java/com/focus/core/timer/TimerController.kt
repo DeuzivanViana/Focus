@@ -54,6 +54,8 @@ class TimerController @Inject constructor(
             settingsRepository.settings.collect { s ->
                 settings = s
                 notifier.accentArgb = s.accent.argb.toInt()
+                notifier.finishAlert = s.finishAlert
+                notifier.wakeScreenOnFinish = s.finishAlertWakeScreen
                 val st = _state.value
                 _state.value = if (st.status == TimerStatus.IDLE) {
                     val d = durationFor(st.phase)
